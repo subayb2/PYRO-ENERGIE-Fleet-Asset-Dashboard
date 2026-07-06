@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PYRO ENERGIE — Fleet Asset Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700;800&family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{
+  --navy:#1C2E6E; --navy2:#2A3F8F; --green:#8BC53F; --green-d:#5FA92C; --green-dd:#3E8A1E;
+  --bg:#F4F6FA; --surface:#FFFFFF; --line:#E7EBF2; --line2:#EFF2F7;
+  --text:#1B2333; --muted:#697187; --muted2:#98A0B2;
+  --grad:linear-gradient(90deg,#5FA92C,#8BC53F);
+  --shadow:0 1px 2px rgba(23,35,80,.05),0 8px 24px -16px rgba(23,35,80,.22);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'Sarabun',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;
+  background-image:radial-gradient(900px 500px at 100% -5%,rgba(139,197,63,.06),transparent 60%),radial-gradient(700px 460px at -5% 0%,rgba(28,46,110,.05),transparent 55%);}
+.wrap{max-width:1360px;margin:0 auto;padding:22px clamp(14px,3vw,32px) 60px}
+
+/* Header */
+header{background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);
+  overflow:hidden;margin-bottom:20px;position:relative}
+header::after{content:"";position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--grad)}
+.head-in{display:flex;flex-wrap:wrap;align-items:center;gap:16px;padding:18px clamp(16px,3vw,26px)}
+.logo{display:flex;align-items:center;gap:13px}
+.logo-mark{width:46px;height:46px;flex:none;display:grid;place-items:center;filter:drop-shadow(0 3px 8px rgba(62,138,30,.22))}
+.brand h1{font-family:'Prompt';font-weight:700;font-size:clamp(18px,2.3vw,25px);letter-spacing:.4px;color:var(--navy);line-height:1.05}
+.brand p{color:var(--muted);font-size:12.5px;margin-top:3px;font-weight:500}
+.head-right{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:9px}
+.status{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;color:var(--muted);
+  padding:6px 13px;border-radius:100px;border:1px solid var(--line);background:#FAFBFD}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--muted2)}
+.dot.live{background:var(--green-d);box-shadow:0 0 0 0 rgba(95,169,44,.5);animation:pulse 1.9s infinite}
+.dot.off{background:#C0554E}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(95,169,44,.45)}70%{box-shadow:0 0 0 7px rgba(95,169,44,0)}100%{box-shadow:0 0 0 0 rgba(95,169,44,0)}}
+.btn{cursor:pointer;border:none;font-family:inherit;font-weight:600;font-size:12.5px;color:#fff;
+  padding:9px 17px;border-radius:100px;background:var(--grad);transition:.2s;
+  box-shadow:0 6px 16px -8px rgba(95,169,44,.7);display:flex;align-items:center;gap:7px}
+.btn:hover{filter:brightness(1.04);transform:translateY(-1px)}
+.btn:active{transform:translateY(0)}
+.btn svg path{stroke:#fff}
+.btn.spin svg{animation:rot .9s linear infinite}
+@keyframes rot{to{transform:rotate(360deg)}}
+
+/* Filters */
+.filters{display:flex;flex-wrap:wrap;gap:11px;margin-bottom:18px;align-items:center}
+.field{position:relative;flex:1;min-width:158px}
+.field label{position:absolute;top:-7px;left:11px;font-size:10px;font-weight:600;color:var(--green-dd);
+  background:var(--bg);padding:0 6px;letter-spacing:.2px}
+select,.search input{width:100%;font-family:inherit;font-size:13.5px;color:var(--text);background:var(--surface);
+  border:1px solid var(--line);border-radius:11px;padding:11px 13px;transition:.18s;outline:none}
+select:focus,.search input:focus{border-color:var(--green-d);box-shadow:0 0 0 3px rgba(139,197,63,.16)}
+select option{background:#fff;color:#1B2333}
+.search{flex:1.4;min-width:200px;position:relative}
+.search svg{position:absolute;right:13px;top:50%;transform:translateY(-50%);opacity:.45}
+.reset{cursor:pointer;font-size:12.5px;font-weight:600;color:var(--muted);background:var(--surface);border:1px solid var(--line);
+  padding:11px 15px;border-radius:11px;transition:.18s;white-space:nowrap}
+.reset:hover{color:var(--navy);border-color:var(--green-d);background:#F4F9EC}
+
+/* KPI */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(178px,1fr));gap:13px;margin-bottom:20px}
+.kpi{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:15px;padding:17px 17px 15px;
+  box-shadow:var(--shadow);overflow:hidden;opacity:0;transform:translateY(10px);transition:transform .25s,box-shadow .25s,border-color .25s}
+.kpi.in{animation:rise .5s ease forwards}
+@keyframes rise{to{opacity:1;transform:translateY(0)}}
+.kpi:hover{transform:translateY(-3px);border-color:rgba(139,197,63,.55);box-shadow:0 1px 2px rgba(23,35,80,.05),0 16px 30px -18px rgba(62,138,30,.35)}
+.kpi::before{content:"";position:absolute;left:0;top:0;height:100%;width:3px;background:var(--grad)}
+.kpi .ic{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;margin-bottom:11px;
+  background:#F1F7E6;border:1px solid #E1EED0}
+.kpi .val{font-family:'Prompt';font-weight:700;font-size:clamp(23px,2.7vw,30px);line-height:1;color:var(--navy)}
+.kpi .lbl{color:var(--muted);font-size:12px;margin-top:6px;font-weight:500}
+.kpi .sub{color:var(--green-dd);font-size:11px;font-weight:600;margin-top:2px}
+
+/* Cards / charts */
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:15px;margin-bottom:20px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:15px;padding:17px 17px 13px;
+  box-shadow:var(--shadow);opacity:0;transform:translateY(12px)}
+.card.in{animation:rise .55s ease forwards}
+.card h3{font-family:'Prompt';font-weight:600;font-size:14.5px;color:var(--navy);margin-bottom:2px;display:flex;align-items:center;gap:9px}
+.card h3 .bar{width:4px;height:15px;border-radius:3px;background:var(--grad)}
+.card .cap{color:var(--muted2);font-size:11px;margin:0 0 10px 13px}
+.col-4{grid-column:span 4}.col-6{grid-column:span 6}.col-8{grid-column:span 8}.col-12{grid-column:span 12}
+.chart-box{position:relative;height:268px}
+.chart-box.tall{height:318px}
+
+/* Table */
+.tbl-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap;gap:8px}
+.tbl-wrap{max-height:440px;overflow:auto;border-radius:11px;border:1px solid var(--line)}
+table{width:100%;border-collapse:collapse;font-size:12.8px;white-space:nowrap}
+thead th{position:sticky;top:0;z-index:2;background:#F6F8FC;color:var(--navy);text-align:left;
+  padding:11px 13px;font-weight:600;font-size:11.5px;border-bottom:1px solid var(--line);cursor:pointer;user-select:none}
+thead th:hover{color:var(--green-dd)}
+tbody td{padding:10px 13px;border-bottom:1px solid var(--line2);color:#39404f}
+tbody tr{transition:background .13s}
+tbody tr:hover{background:rgba(139,197,63,.09)}
+tbody tr:nth-child(even){background:#FBFCFE}
+.pill{display:inline-block;padding:3px 10px;border-radius:100px;font-size:11px;font-weight:600;border:1px solid transparent}
+.pill.own{background:#EDF6DD;color:#4C7A1E;border-color:#DBEBC2}
+.pill.lease{background:#E9EDF9;color:#2A3F8F;border-color:#D6DDF1}
+.pill.rent{background:#FBF1DA;color:#9A6714;border-color:#F1E1BC}
+.num{font-variant-numeric:tabular-nums;text-align:right;font-weight:600;color:var(--navy)}
+.muted{color:var(--muted2)!important}
+footer{text-align:center;color:var(--muted2);font-size:12px;margin-top:24px;line-height:1.7}
+footer a{color:var(--green-dd);text-decoration:none;font-weight:600}
+.count-badge{font-size:12px;color:var(--muted);font-weight:500}
+.count-badge b{color:var(--green-dd)}
+@media(max-width:900px){.col-4,.col-6,.col-8{grid-column:span 12}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- HEADER -->
+  <header>
+    <div class="head-in">
+      <div class="logo">
+        <div class="logo-mark"><svg viewBox="0 0 120 120" width="46" height="46" aria-label="PYRO">
+<defs>
+<linearGradient id="pg" x1="18" y1="12" x2="104" y2="112" gradientUnits="userSpaceOnUse">
+<stop offset="0" stop-color="#A6D45A"/><stop offset=".55" stop-color="#77BC38"/><stop offset="1" stop-color="#3E8A1E"/></linearGradient>
+<linearGradient id="pg2" x1="34" y1="24" x2="92" y2="96" gradientUnits="userSpaceOnUse">
+<stop offset="0" stop-color="#F0F7E4"/><stop offset="1" stop-color="#BFE08C"/></linearGradient>
+</defs>
+<g>
+<path id="blade" d="M60 60 C57 33 74 17 92 26 C109 34 108 59 85 66 C73 70 64 69 60 60 Z" fill="url(#pg)"/>
+<use href="#blade" transform="rotate(120 60 60)"/>
+<use href="#blade" transform="rotate(240 60 60)"/>
+<path d="M60 60 C71 45 85 43 97 52 C86 50 74 55 66 64 C63 68 61 66 60 60 Z" fill="url(#pg2)" opacity=".92"/>
+</g></svg></div>
+        <div class="brand">
+          <h1>PYRO ENERGIE</h1>
+          <p>ทะเบียนทรัพย์สินยานพาหนะ · Fleet Asset Dashboard</p>
+        </div>
+      </div>
+      <div class="head-right">
+        <div class="status"><span class="dot" id="dot"></span><span id="statusTxt">กำลังเชื่อมต่อ Google Sheet…</span></div>
+        <button class="btn" id="refresh"><svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M21 12a9 9 0 1 1-2.6-6.3M21 4v5h-5" stroke="#1a0d00" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>รีเฟรชข้อมูล</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- FILTERS -->
+  <div class="filters">
+    <div class="field"><label>สาขา</label><select id="fBranch"></select></div>
+    <div class="field"><label>ประเภทรถ</label><select id="fType"></select></div>
+    <div class="field"><label>ความเป็นเจ้าของ</label><select id="fOwn"></select></div>
+    <div class="field"><label>ประเภทการใช้งาน</label><select id="fUse"></select></div>
+    <div class="field search"><input id="fSearch" placeholder="ค้นหา ทะเบียน / ยี่ห้อ / รายละเอียด…"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="#9aa3b6" stroke-width="2"/><path d="m20 20-3-3" stroke="#9aa3b6" stroke-width="2" stroke-linecap="round"/></svg></div>
+    <button class="reset" id="reset">ล้างตัวกรอง</button>
+  </div>
+
+  <!-- KPIs -->
+  <div class="kpis" id="kpis"></div>
+
+  <!-- CHARTS -->
+  <div class="grid">
+    <div class="card col-4"><h3><span class="bar"></span>สัดส่วนความเป็นเจ้าของ</h3><p class="cap">บริษัท · เช่าซื้อ · รถเช่า</p><div class="chart-box"><canvas id="cOwn"></canvas></div></div>
+    <div class="card col-4"><h3><span class="bar"></span>ประเภทการใช้งาน</h3><p class="cap">Operation · Transportation · Other</p><div class="chart-box"><canvas id="cUse"></canvas></div></div>
+    <div class="card col-4"><h3><span class="bar"></span>รถแยกตามสาขา</h3><p class="cap">จำนวนคันต่อสาขา</p><div class="chart-box"><canvas id="cBranch"></canvas></div></div>
+    <div class="card col-8"><h3><span class="bar"></span>จำนวนรถตามประเภทยานพาหนะ</h3><p class="cap">จัดกลุ่มตามชนิดรถ</p><div class="chart-box tall"><canvas id="cType"></canvas></div></div>
+    <div class="card col-4"><h3><span class="bar"></span>ค่าเช่า/ปี ตามสาขา</h3><p class="cap">เฉพาะรถเช่า (บาท/ปี)</p><div class="chart-box tall"><canvas id="cRent"></canvas></div></div>
+  </div>
+
+  <!-- TABLE -->
+  <div class="card col-12 in" style="opacity:1;transform:none">
+    <div class="tbl-head">
+      <h3><span class="bar"></span>ทะเบียนยานพาหนะ (รายคัน)</h3>
+      <span class="count-badge">แสดง <b id="rowCount">0</b> รายการ · คลิกหัวคอลัมน์เพื่อจัดเรียง</span>
+    </div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr>
+          <th data-k="id">Asset No.</th><th data-k="detail">รายละเอียด</th><th data-k="branch">สาขา</th>
+          <th data-k="vtype">ประเภทรถ</th><th data-k="own">เจ้าของ</th><th data-k="plate">ทะเบียน</th>
+          <th data-k="ryear" class="num">ค่าเช่า/ปี</th><th data-k="ins" class="num">ประกัน/ปี</th>
+        </tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <footer>
+    ข้อมูลเชื่อมโยงสดจาก Google Sheet ของบริษัท ไพโร เอนเนอร์ยี่ จำกัด ·
+    <a id="sheetLink" href="#" target="_blank">เปิด Sheet ต้นทาง ↗</a><br>
+    <span id="foot" class="muted">—</span>
+  </footer>
+</div>
+
+<script>
+/* ============ CONFIG ============ */
+const SHEET_ID='1FTOPztpypKlmnCVNGZ_FCBodTQsdiLJR8rvUVacsJOg';
+const GVIZ=`https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json`;
+document.getElementById('sheetLink').href=`https://docs.google.com/spreadsheets/d/${SHEET_ID}/edit`;
+
+/* ============ EMBEDDED SNAPSHOT (fallback / instant paint) ============ */
+window.PYRO_SNAPSHOT=[{"id": "ROU-Vehicle20180003", "detail": "รถดูดฝุ่น ยี่ห้อBOBCAT รุ่นS570 ปี- สีขาว พร้อมอุปกรณ์", "date": "01.06.18", "usage": "ใช้ทำความสะอาดพื้นที่โรงงาน", "utype": "Other", "branch": "สระบุรี", "vtype": "รถดูดฝุ่น", "own": "บริษัท", "brand": "BOBCAT", "cend": "", "plate": "ไม่จดทะเบียน", "ins": 0.0, "pabor": 0.0, "tax": 0.0, "rmonth": 0.0, "ryear": 0.0}, {"id": "ROU-Vehicle20180004", "detail": "รถขุดไฮครอลิค ยี่ห้อKOMUTSU รุ่นPC200-8M0 สีเหลือง", "date": "01.06.18", "usage": "ใช้ในบริเวณลานกองยาง (No.02)", "utype": "Operation", "branch": "สระบุรี", "vtype": "รถขุด/แบคโฮ", "own": "เช่าซื้อ", "brand": "KOMATSU", "cend": "", "plate": "ไม่จดทะเบียน", "ins": 0.0, "pabor": 0.0, "tax": 0.0, "rmonth": 0.0, "ryear": 0.0}, {"id": "ROU-Vehicle20180005", "detail": "รถขุดไฮครอลิค ยี่ห้อKOMUTSU รุ่นPC130-8 สีเหลือง", "date": "01.11.18", "usage": "ใช้ในบริเวณลานกองยาง (No.04)", "utype": "Operation", "branch": "กาญจนบุรี", "vtype": "รถขุด/แบคโฮ", "own": "เช่าซื้อ", "brand": "KOMATSU", "cend": "", "plate": "ไม่จดทะเบียน", "ins": 0.0, "pabor": 0.0, "tax": 0.0, "rmonth": 0.0, "ryear": 0.0}, {"id": "ROU-Vehicle20180006", "detail": "รถเก๋ง ยี่ห้อTOYOTA รุ่นALPHARD SC PACKAGE ปี2018 สีน้ำตาล", "date": "13.11.18", "usage": "รถยนต์ส่วนกลาง", "utype": "Transportation", "branch": "สำนักงานใหญ่", "vtype": "รถเก๋ง/นั่ง", "own": "บริษัท", "brand": "TOYOTA", "cend": "", "plate": "3ขบ6535", "ins": 35372.0, "pabor": 0.0, "tax": 0.0, "rmonth": 0.0, "ryear": 0.0}, {"id": "ROU-Vehicle20190001", "detail": "รถขุดไฮดรอลิค ยี่ห้อKOMUTSU รุ่นPC130-8 สีเหลือง", "date": "22.02.19", "usage": "ใช้ในอาคารผลิต เฟส B (No.03)", "utype": "Operation", "branch": "สระบุรี", "vtype": "รถขุด/แบคโฮ", "own": "เช่าซื้อ", "brand": "KOMATSU", "cend": "", "plate": "ไม่จดทะเบียน", "ins": 0.0, "pabor": 0.0, "tax": 0.0, "rmonth": 0.0, "ryear": 0.0}, {"id": "ROU-Vehicle20190007", "detail": "รถขุดไฮดรอลิค ยี่ห้อKOMUTSU รุ่นPC130-8 สีเหลือง", "date": "28.06.19", "usage": "ใช้ในอาคารผลิต เฟส C (No.05)", "utype": "Operation", "branch": "สระบุรี", "vtype": "รถขุด/แบคโฮ", "own": "เช่าซื้อ", "brand": "KOMATSU", "cend": "", "plate": "ไม่จดทะเบียน", "ins": 0.0, "pabor": 0.0, "tax": 0.0, "rmonth": 0.0, "ryear": 0.0}, {"id": "ROU-Vehicle20190009", "detail": "รถขุดไฮดรอลิค ยี่ห้อKOMUTSU รุ่นPC130-8 สีเหลือง", "date": "21.08.19", "usage": "ใช้ในบริเวณเตรียมวัตถุดิบ (No.06)", "utype": "Operation", "branch": "สระบุรี", "vtype": "รถขุด/แบคโฮ", "own": "เช่าซื้อ", "brand": "KOMATSU", "cend": "", "plate": "ไม่จดทะเบียน", "ins": 0.0, "pabor": 0.0, "tax": 0.0, "rmonth": 0.0, "ryear": 0.0}, {"id": "ROU-Vehicle20200002", "detail": "รถโฟล์คลิฟท์นั่งขับ ยี่ห้อKINTETSU รุ่นCPCD70T3 ขนาด 7 ตัน สีแดงดำ", "date": "09.01.20", "usage": "ใช้ในงานซ่อมบำรุง(No.15)", "utype": "Operation", "branch": "สระบุรี", "vtype": "รถโฟล์คลิฟท์", "own": "รถเช่า", "brand": "KINTETSU", "cend": "", "plate": "ไม่จดทะเบียน", "ins": 0.0, "pabor": 0.0, "tax": 0.0, "rmonth": 0.0, "ryear": 0.0}, {"id": "ROU-Vehicle20200005", "detail": "รถโฟล์คลิฟท์นั่งขับ ยี่ห้อKINTETSU รุ่นCPCD30T3 ขนาด 3 ตัน สีส้มดำ", "date": "09.01.20", "usage": "ใช้ในอาคารผลิต (No.14)", "utype": "Operation", "branch": "สระบุรี", "vtype": "รถโฟล์คลิฟท์", "own": "รถเช่า", "brand": "KINTETSU", "cend": "", "plate": "ไม่จดทะเบียน", "ins": 0.0, "pabor": 0.0, "tax": 0.0, "rmonth": 0.0, "ryear": 0.0}, {"id": "ROU-Vehicle20200006", "detail": "รถโฟล์คลิฟท์นั่งขับ ยี่ห้อKINTETSU รุ่นCPCD30T3 ขนาด 3 ตัน สีส้มดำ", "date": "09.01.20", "usage": "ใช้ในอาคารผลิต (No.12)", "utype": "Operation", "branch": "สระบุรี", "vtype": "รถโฟล์คลิฟท์", "own": "รถเช่า", "brand": "KINTETSU", "cend": "", "plate": "ไม่จดทะเบียน", "ins": 0.0, "pabor": 0.0, "tax": 0.0, "rmonth": 0.0, "ryear": 0.0}, {"id": "ROU-Vehicle20200007", "detail": "รถโฟล์คลิฟท์นั่งขับ ยี่ห้อKINTETSU รุ่นCPCD35T3 ขนาด 3.5 ตัน สีส้มดำ", "date": "08.04.20", "usage": "ใช้ในจุดโหลดคาร์บอน (No.17)", "utype": "Operation", "branch": "สระบุรี", "vtype": "รถโฟล์คลิฟท์", "own": "รถเช่า", "brand": "KINTETSU", "cend": "", "plate": "ไม่จดทะเบียน", "ins": 0.0, "pabor": 0.0, "tax": 0.0, "rmonth": 0.0, "ryear": 0.0}, {"id": "ROU-Vehicle20260003", "detail": "รถกระบะ ยี่ห้อTOYOTA รุ่นTOYOTA HILUX TRAVO", "date": "01.07.26", "usage": "รถประจำตำแหน่ง ผจก.CSM", "utype": "Transportation", "branch": "สำนักงานใหญ่", "vtype": "รถกระบะ", "own": "รถเช่า", "brand": "TOYOTA", "cend": "1/7/2574", "plate": "7ขศ3028", "ins": 0.0, "pabor": 0.0, "tax": 0.0, "rmonth": 18300.0, "ryear": 219600.0}, {"id": "ROU-Vehicle20210002", "detail": "รถกระบะ ยี่ห้อTOYOTA รุ่นHILUK REVO ปี2021 สีขาว", "date": "07.12.21", "usage": "รถยนต์ส่วนกลาง", "utype": "Transportation", "branch": "สระบุรี", "vtype": "รถกระบะ", "own": "รถเช่า", "brand": "TOYOTA", "cend": "6/12/2569", "plate": "3ฒฒ6341", "ins": 0.0, "pabor": 0.0, "tax": 0.0, "rmonth": 12900.0, "ryear": 154800.0}, {"id": "ROU-Vehicle20210004", "detail": "รถเก๋ง ยี่ห้อPORSCHE รุ่นCAYENNE E-HYBRID ปี2021 สีเทา", "date": "14.12.21", "usage": "รถประจำตำแหน่ง-CEO", "utype": "Transportation", "branch": "สำนักงานใหญ่", "vtype": "รถเก๋ง/นั่ง", "own": "บริษัท", "brand": "PORSCHE", "cend": "", "plate": "ฎอ 5", "ins": 87400.0, "pabor": 0.0, "tax": 0.0, "rmonth": 0.0, "ryear": 0.0}, {"id": "ROU-Vehicle20210005", "detail": "รถขุดไฮดรอลิค ยี่ห้อKOMATSU รุ่นPC130-10M0 สีเหลือง", "date": "23.06.21", "usage": "ใช้ในอาคารผลิต", "utype": "Operation", "branch": "กาญจนบุรี", "vtype": "รถขุด/แบคโฮ", "own": "เช่าซื้อ", "brand": "KOMATSU", "cend": "", "plate": "ไม่จดทะเบียน", "ins": 0.0, "pabor": 0.0, "tax": 0.0, "rmonth": 0.0, "ryear": 0.0}, {"id": "ROU-Vehicle20210006", "detail": "รถขุดไฮดรอลิค ยี่ห้อKOMATSU รุ่นPC130-10M0 สีเหลือง", "date": "19.06.21", "usage": "ใช้ในอาคารผลิต เฟส A", "utype": "Operation", "branch": "สระบุรี", "vtype": "รถขุด/แบคโฮ", "own": "เช่าซื้อ", "brand": "KOMATSU", "cend": "", "plate": "ไม่จดทะเบียน", "ins": 0.0, "pabor": 0.0, "tax": 0.0, "rmonth": 0.0, "ryear": 0.0}, {"id": "ROU-Vehicle20230001", "detail": "รถขุดไฮดรอลิค ยี่ห้อHYUNDAI รุ่นHX210S ปี2023 สีเหลืองดำ", "date": "16.03.23", "usage": "บริเวณอาคารคาร์บอน", "utype": "Operation", "branch": "สระบุรี", "vtype": "รถขุด/แบคโฮ", "own": "เช่าซื้อ", "brand": "HYUNDAI", "cend": "", "plate": "ไม่จดทะเบียน", "ins": 0.0, "pabor": 0.0, "tax": 0.0, "rmonth": 0.0, "ryear": 0.0}, {"id": "ROU-Vehicle20230002", "detail": "รถยนต์กระบะ(มีหลังคา) ยี่ห้อISUZU รุ่นD-MAX ปี2023", "date": "10.07.23", "usage": "รถยนต์ส่วนกลาง", "utype": "Transportation", "branch": "สำนักงานใหญ่", "vtype": "รถกระบะ", "own": "รถเช่า", "brand": "ISUZU", "cend": "22/5/2571", "plate": "3ฒศ2143", "ins": 0.0, "pabor": 0.0, "tax": 0.0, "rmonth": 14000.0, "ryear": 168000.0}, {"id": "ROU-Vehicle20230003", "detail": "รถยนต์นั่งสามตอน ยี่ห้อMAZDA รุ่นMAZDA CX-8 ปี2023 สีขาว", "date": "26.07.23", "usage": "รถประจำตำแหน่ง-COO", "utype": "Transportation", "branch": "สระบุรี", "vtype": "รถเก๋ง/นั่ง", "own": "รถเช่า", "brand": "MAZDA", "cend": "26/7/2571", "plate": "4ขท2863", "ins": 0.0, "pabor": 0.0, "tax": 0.0, "rmonth": 33000.0, "ryear": 396000.0}, {"id": "ROU-Vehicle20230004", "detail": "รถเก๋งนั่งสองตอน ยี่ห้อHONDA รุ่นWR-V1.5RS AT ปี2023 สีเทา", "date": "16.08.23", "usage": "รถยนต์ส่วนกลาง", "utype": "Transportation", "branch": "สำนักงานใหญ่", "vtype": "รถเก๋ง/นั่ง", "own": "รถเช่า", "brand": "HONDA", "cend": "16/8/2571", "plate": "4ขน9716", "ins": 0.0, "pabor": 0.0, "tax": 0.0, "rmonth": 15300.0, "ryear": 183600.0}, {"id": "ROU-Vehicle20230005", "detail": "รถเก๋งนั่งสองตอน ยี่ห้อMitsubishi รุ่นPajero Sport2.4GT AT ปี2023 สีขาวเงิน", "date": "16.08.23", "usage": "รถยนต์ส่วนกลาง", "utype": "Transportation", "branch": "สำนักงานใหญ่", "vtype": "รถเก๋ง/นั่ง", "own": "รถเช่า", "brand": "MITSUBISHI", "cend": "16/8/2571", "plate": "4ขธ8616", "ins": 0.0, "pabor": 0.0, "tax": 0.0, "rmonth": 21400.0, "ryear": 256800.0}, {"id": "ROU-Vehicle20230006", "detail": "รถขุดไฮดรอลิค ยี่ห้อHYUNDAI รุ่นHX300SG ปี2023 สีเหลืองดำ", "date": "18.08.23", "usage": "ใช้บริเวณลานกองยาง", "utype": "Operation", "branch": "สระบุรี", "vtype": "รถขุด/แบคโฮ", "own": "เช่าซื้อ", "brand": "HYUNDAI", "cend": "", "plate": "ไม่จดทะเบียน", "ins": 0.0, "pabor": 0.0, "tax": 0.0, "rmonth": 0.0, "ryear": 0.0}, {"id": "ROU-Vehicle20230007", "detail": "รถขุดไฮดรอลิค ยี่ห้อHYUNDAI รุ่นR130VSNPRO ปี2023 สีเหลืองดำ", "date": "18.08.23", "usage": "บริเวณลานกองยาง", "utype": "Operation", "branch": "ขอนแก่น", "vtype": "รถขุด/แบคโฮ", "own": "เช่าซื้อ", "brand": "HYUNDAI", "cend": "", "plate": "ไม่จดทะเบียน", "ins": 0.0, "pabor": 0.0, "tax": 0.0, "rmonth": 0.0, "ryear": 0.0}, {"id": "ROU-Vehicle20240001", "detail": "รถเก๋ง ยี่ห้อHONDA รุ่นCITY ปี2024 สีเทา", "date": "25.04.24", "usage": "รถยนต์ส่วนกลาง", "utype": "Transportation", "branch": "สำนักงานใหญ่", "vtype": "รถเก๋ง/นั่ง", "own": "รถเช่า", "brand": "HONDA", "cend": "25/4/2572", "plate": "3ขง4059", "ins": 0.0, "pabor": 0.0, "tax": 0.0, "rmonth": 12800.0, "ryear": 153600.0}, {"id": "ROU-Vehicle20240002", "detail": "รถกระบะ ยี่ห้อISUZU รุ่นD-MAX (SPACE CAB) ปี2024 สีเทา", "date": "25.04.24", "usage": "รถยนต์ส่วนกลาง", "utype": "Transportation", "branch": "สำนักงานใหญ่", "vtype": "รถกระบะ", "own": "รถเช่า", "brand": "ISUZU", "cend": "25/4/2572", "plate": "3ฒล1379", "ins": 0.0, "pabor": 0.0, "tax": 0.0, "rmonth": 17400.0, "ryear": 208800.0}, {"id": "ROU-Vehicle20240003", "detail": "รถกระบะ ยี่ห้อISUZU รุ่นD-MAX (CAB4) ปี2024 สีเทา", "date": "25.04.24", "usage": "รถประจำตำแหน่ง ผจก.โรงงาน", "utype": "Transportation", "branch": "กาญจนบุรี", "vtype": "รถกระบะ", "own": "รถเช่า", "brand": "ISUZU", "cend": "25/4/2572", "plate": "5ขด4792", "ins": 0.0, "pabor": 0.0, "tax": 0.0, "rmonth": 18400.0, "ryear": 220800.0}, {"id": "ROU-Vehicle20240004", "detail": "รถกระบะ ยี่ห้อISUZU รุ่นD-MAX (CAB4) ปี2024 สีเทา", "date": "25.04.24", "usage": "งาน CRS", "utype": "Transportation", "branch": "กาญจนบุรี", "vtype": "รถกระบะ", "own": "รถเช่า", "brand": "ISUZU", "cend": "25/4/2572", "plate": "5ขด4795", "ins": 0.0, "pabor": 0.0, "tax": 0.0, "rmonth": 18400.0, "ryear": 220800.0}, {"id": "ROU-Vehicle20240005", "detail": "รถเก๋ง ยี่ห้อHONDA รุ่นCITY ปี2024 สีเทา", "date": "15.07.24", "usage": "รถยนต์ส่วนกลาง", "utype": "Transportation", "branch": "สระบุรี", "vtype": "รถเก๋ง/นั่ง", "own": "รถเช่า", "brand": "HONDA", "cend": "14/7/2572", "plate": "5ขบ7935", "ins": 0.0, "pabor": 0.0, "tax": 0.0, "rmonth": 10280.0, "ryear": 123360.0}, {"id": "ROU-Vehicle20240006", "detail": "รถขุดไฮดรอลิค ยี่ห้อKOMATSU รุ่นPC130-8 สีเหลือง", "date": "01.07.24", "usage": "บริเวณอาคารผลิต (No.01)", "utype": "Operation", "branch": "นครราชสีมา", "vtype": "รถขุด/แบคโฮ", "own": "เช่าซื้อ", "brand": "KOMATSU", "cend": "", "plate": "ไม่จดทะเบียน", "ins": 0.0, "pabor": 0.0, "tax": 0.0, "rmonth": 0.0, "ryear": 0.0}, {"id": "ROU-Vehicle20240007", "detail": "รถกระบะ ยี่ห้อTOYOTA รุ่นHILUX REVO ปี2021 สีดำ", "date": "01.07.24", "usage": "รถประจำตำแหน่ง ผจก.โรงงาน", "utype": "รถยนต์-ภายนอก", "branch": "สระบุรี", "vtype": "รถกระบะ", "own": "รถเช่า", "brand": "TOYOTA", "cend": "14/9/2569", "plate": "2ขช1413", "ins": 0.0, "pabor": 0.0, "tax": 0.0, "rmonth": 19100.0, "ryear": 229200.0}, {"id": "ROU-Vehicle20240008", "detail": "รถขุดไฮดรอลิค ยี่ห้อKOMATSU รุ่นPC210-10M0 สีเหลือง", "date": "01.07.24", "usage": "บริเวณลานกองยาง (No.03)", "utype": "Operation", "branch": "นครราชสีมา", "vtype": "รถขุด/แบคโฮ", "own": "เช่าซื้อ", "brand": "KOMATSU", "cend": "", "plate": "ไม่จดทะเบียน", "ins": 0.0, "pabor": 0.0, "tax": 0.0, "rmonth": 0.0, "ryear": 0.0}, {"id": "ROU-Vehicle20240009", "detail": "รถขุดไฮดรอลิค ยี่ห้อKOMATSU รุ่นPC130-10M0 สีเหลือง", "date": "01.07.24", "usage": "บริเวณอาคารผลิต (No.02)", "utype": "Operation", "branch": "นครราชสีมา", "vtype": "รถขุด/แบคโฮ", "own": "เช่าซื้อ", "brand": "KOMATSU", "cend": "", "plate": "ไม่จดทะเบียน", "ins": 0.0, "pabor": 0.0, "tax": 0.0, "rmonth": 0.0, "ryear": 0.0}, {"id": "ROU-Vehicle20240011", "detail": "รถกระบะ ยี่ห้อISUZU รุ่นD-MAX ปี2023 สีเทา", "date": "01.07.24", "usage": "รถยนต์ส่วนกลาง", "utype": "Transportation", "branch": "นครราชสีมา", "vtype": "รถกระบะ", "own": "รถเช่า", "brand": "ISUZU", "cend": "18/1/2572", "plate": "5ขข4616", "ins": 0.0, "pabor": 0.0, "tax": 0.0, "rmonth": 15729.0, "ryear": 188748.0}, {"id": "ROU-Vehicle20240012", "detail": "รถกระบะ ยี่ห้อISUZU รุ่นD-MAX (SPACE CAB) ปี2024 สีเทา", "date": "01.08.24", "usage": "รถยนต์ส่วนกลาง", "utype": "Transportation", "branch": "สระบุรี", "vtype": "รถกระบะ", "own": "รถเช่า", "brand": "ISUZU", "cend": "31/7/2572", "plate": "3ฒฮ9408", "ins": 0.0, "pabor": 0.0, "tax": 0.0, "rmonth": 13900.0, "ryear": 166800.0}, {"id": "ROU-Vehicle20240013", "detail": "รถเก๋ง ยี่ห้อHONDA รุ่นCITY ปี2024 สีเทา", "date": "04.09.24", "usage": "รถยนต์ส่วนกลาง", "utype": "Transportation", "branch": "นครราชสีมา", "vtype": "รถเก๋ง/นั่ง", "own": "รถเช่า", "brand": "HONDA", "cend": "6/7/2572", "plate": "5ขย7804", "ins": 0.0, "pabor": 0.0, "tax": 0.0, "rmonth": 9800.0, "ryear": 117600.0}, {"id": "ROU-Vehicle20260001", "detail": "รถโฟล์คลิฟท์นั่งขับ ยี่ห้อXCMG รุ่นXCF30KT ขนาด 3 ตัน สีเหลือง", "date": "20.04.26", "usage": "ขนย้าย/โหลดลวด", "utype": "Operation", "branch": "กาญจนบุรี", "vtype": "รถโฟล์คลิฟท์", "own": "รถเช่า", "brand": "XCMG", "cend": "", "plate": "ไม่จดทะเบียน", "ins": 0.0, "pabor": 0.0, "tax": 0.0, "rmonth": 0.0, "ryear": 0.0}, {"id": "N/A-7ขว 230", "detail": "HONDA-CRV", "date": "", "usage": "รถประจำตำแหน่ง CFO", "utype": "Transportation", "branch": "สำนักงานใหญ่", "vtype": "รถเก๋ง/นั่ง", "own": "รถเช่า", "brand": "HONDA-CRV", "cend": "1/6/2574", "plate": "7ขว 230", "ins": 0.0, "pabor": 0.0, "tax": 0.0, "rmonth": 25900.0, "ryear": 310800.0}, {"id": "Vehicle20180005", "detail": "รถโฟล์คลิฟท์นั่งขับ ยี่ห้อNISSAN รุ่นP1F2A25WU ขนาด 2.5 ตัน สีบรอนซ์-เทา", "date": "19.06.18", "usage": "โรงคลังน้ำมัน", "utype": "Operation", "branch": "สำนักงานใหญ่", "vtype": "รถโฟล์คลิฟท์", "own": "บริษัท", "brand": "NISSAN", "cend": "", "plate": "ไม่จดทะเบียน", "ins": 0.0, "pabor": 0.0, "tax": 0.0, "rmonth": 0.0, "ryear": 0.0}, {"id": "Vehicle20180008", "detail": "รถโฟล์คลิฟท์นั่งขับ ยี่ห้อNISSAN รุ่นJG1F4A5ODU ขนาด 5 ตัน สีบรอนซ์-เทา", "date": "14.11.18", "usage": "ขนย้าย/โหลดคาร์บอน", "utype": "Operation", "branch": "กาญจนบุรี", "vtype": "รถโฟล์คลิฟท์", "own": "บริษัท", "brand": "NISSAN", "cend": "", "plate": "ไม่จดทะเบียน", "ins": 0.0, "pabor": 0.0, "tax": 0.0, "rmonth": 0.0, "ryear": 0.0}, {"id": "Vehicle20180009", "detail": "รถโฟล์คลิฟท์นั่งขับ ยี่ห้อNISSAN รุ่นYG1F2A3OU ขนาด 3 ตัน สีบรอนซ์-เทา", "date": "21.11.18", "usage": "โรงเฉด (No.03)", "utype": "Operation", "branch": "สระบุรี", "vtype": "รถโฟล์คลิฟท์", "own": "บริษัท", "brand": "NISSAN", "cend": "", "plate": "ไม่จดทะเบียน", "ins": 0.0, "pabor": 0.0, "tax": 0.0, "rmonth": 0.0, "ryear": 0.0}, {"id": "Vehicle20190010", "detail": "รถบรรทุก ยี่ห้อHINO รุ่นFM1ANLD สีขาวฟ้า", "date": "01.10.19", "usage": "ใช้ขนยางเข้าผลิต", "utype": "Operation", "branch": "สระบุรี", "vtype": "รถบรรทุก 6+ ล้อ", "own": "บริษัท", "brand": "HINO", "cend": "", "plate": "86-1852", "ins": 21410.0, "pabor": 1700.0, "tax": 3600.0, "rmonth": 0.0, "ryear": 0.0}, {"id": "Vehicle20190013", "detail": "รถบรรทุก ยี่ห้อISUZU รุ่นFVM34QN1H สีขาวเทาฟ้าชมพูม่วง", "date": "01.10.19", "usage": "ใช้บรรทุกน้ำมันและน้ำเสียภายในโรงงาน", "utype": "Operation", "branch": "สระบุรี", "vtype": "รถบรรทุก 6+ ล้อ", "own": "บริษัท", "brand": "ISUZU", "cend": "", "plate": "86-0895", "ins": 11673.21, "pabor": 1700.0, "tax": 3600.0, "rmonth": 0.0, "ryear": 0.0}, {"id": "Vehicle20190014", "detail": "รถบรรทุก ยี่ห้อHINO รุ่นFL8JT1A-SGT สีขาวน้ำเงิน", "date": "01.10.19", "usage": "ใช้ในงานซ่อมบำรุง", "utype": "Operation", "branch": "สระบุรี", "vtype": "รถบรรทุก 6+ ล้อ", "own": "บริษัท", "brand": "HINO", "cend": "", "plate": "86-0030", "ins": 33178.0, "pabor": 1700.0, "tax": 3600.0, "rmonth": 0.0, "ryear": 0.0}, {"id": "Vehicle20190016", "detail": "รถโฟล์คลิฟท์ไฟฟ้าแบบยืนขับ ยี่ห้อNICHIYU รุ่นFBRM18-H75-600M ขนาด 1.8 ตัน", "date": "25.06.19", "usage": "ห้องสโตร์", "utype": "Operation", "branch": "สระบุรี", "vtype": "รถโฟล์คลิฟท์", "own": "บริษัท", "brand": "NICHIYU", "cend": "", "plate": "ไม่จดทะเบียน", "ins": 0.0, "pabor": 0.0, "tax": 0.0, "rmonth": 0.0, "ryear": 0.0}, {"id": "Vehicle20190018", "detail": "รถหน้าตักหลังขุด JCB ยี่ห้อTEREX รุ่นTLB844S สีขาว", "date": "30.09.19", "usage": "ใช้สำหรับงานดันดินและย้ายดินปรับที", "utype": "Operation", "branch": "กาญจนบุรี", "vtype": "รถขุด/แบคโฮ", "own": "บริษัท", "brand": "TEREX", "cend": "", "plate": "ไม่จดทะเบียน", "ins": 0.0, "pabor": 0.0, "tax": 0.0, "rmonth": 0.0, "ryear": 0.0}, {"id": "Vehicle20190019", "detail": "รถขุดไฮดรอลิค ยี่ห้อHYUNDAI รุ่นROBEX260LC-9S สีเหลือง", "date": "30.09.19", "usage": "ใช้ในบริเวณลานกองลวด (No.01)", "utype": "Operation", "branch": "นครราชสีมา", "vtype": "รถขุด/แบคโฮ", "own": "บริษัท", "brand": "HYUNDAI", "cend": "", "plate": "ไม่จดทะเบียน", "ins": 0.0, "pabor": 0.0, "tax": 0.0, "rmonth": 0.0, "ryear": 0.0}, {"id": "Vehicle20210001", "detail": "รถบรรทุกหกล้อ ยี่ห้อISUZU รุ่นNMR85EXXXU สีขาวดำ", "date": "18.08.21", "usage": "ใช้ขนลวดผลิต", "utype": "Operation", "branch": "สระบุรี", "vtype": "รถบรรทุก 6+ ล้อ", "own": "บริษัท", "brand": "ISUZU", "cend": "", "plate": "87-4132", "ins": 29631.3, "pabor": 1310.0, "tax": 2400.0, "rmonth": 0.0, "ryear": 0.0}, {"id": "Vehicle20210004", "detail": "รถบรรทุกหกล้อ ยี่ห้อHINO รุ่นFC9JL1A-BBAHF สีขาว", "date": "20.10.21", "usage": "ขนถังคาร์บอน", "utype": "Operation", "branch": "สระบุรี", "vtype": "รถบรรทุก 6+ ล้อ", "own": "บริษัท", "brand": "HINO", "cend": "", "plate": "87-4131", "ins": 18617.0, "pabor": 1310.0, "tax": 3000.0, "rmonth": 0.0, "ryear": 0.0}, {"id": "Vehicle20210008", "detail": "รถอีแต๋น4ล้อ สีเขียว", "date": "11.05.21", "usage": "แผนกซ่อมบำรุง", "utype": "Operation", "branch": "สระบุรี", "vtype": "รถอีแต๋น", "own": "บริษัท", "brand": "อื่นๆ", "cend": "", "plate": "ไม่จดทะเบียน", "ins": 0.0, "pabor": 0.0, "tax": 0.0, "rmonth": 0.0, "ryear": 0.0}, {"id": "Vehicle20220001", "detail": "รถอีแต๋น4ล้อ สีดำ", "date": "19.01.22", "usage": "แผนกซ่อมบำรุง", "utype": "Operation", "branch": "สระบุรี", "vtype": "รถอีแต๋น", "own": "บริษัท", "brand": "อื่นๆ", "cend": "", "plate": "ไม่จดทะเบียน", "ins": 0.0, "pabor": 0.0, "tax": 0.0, "rmonth": 0.0, "ryear": 0.0}, {"id": "Vehicle20220003", "detail": "รถโฟล์คลิฟท์นั่งขับ ยี่ห้อKINTETSU รุ่นCPCD30T3 ขนาด 3 ตัน สีส้ม-ดำ", "date": "21.04.22", "usage": "อาคารคาร์บอน (No.18)", "utype": "Operation", "branch": "สระบุรี", "vtype": "รถโฟล์คลิฟท์", "own": "บริษัท", "brand": "KINTETSU", "cend": "", "plate": "ไม่จดทะเบียน", "ins": 0.0, "pabor": 0.0, "tax": 0.0, "rmonth": 0.0, "ryear": 0.0}, {"id": "Vehicle20220004", "detail": "รถบรรทุกหกล้อ ยี่ห้อISUZU รุ่นNMR85EXXXU สีขาว", "date": "27.05.22", "usage": "ใช้ขนลวดผลิต", "utype": "Operation", "branch": "สระบุรี", "vtype": "รถบรรทุก 6+ ล้อ", "own": "บริษัท", "brand": "ISUZU", "cend": "", "plate": "87-5993", "ins": 22333.99, "pabor": 1310.0, "tax": 2400.0, "rmonth": 0.0, "ryear": 0.0}, {"id": "Vehicle20220007", "detail": "รถกอล์ฟไฟฟ้า ยี่ห้อTHE GRAND GOLF รุ่นLT-A617.4+2 ขนาด 6 ที่นั่ง สีดำ", "date": "19.08.22", "usage": "รับรอง Visitor ภายในโรงงาน", "utype": "Other", "branch": "สระบุรี", "vtype": "รถกอล์ฟ", "own": "บริษัท", "brand": "THE GRAND GOLF", "cend": "", "plate": "ไม่จดทะเบียน", "ins": 0.0, "pabor": 0.0, "tax": 0.0, "rmonth": 0.0, "ryear": 0.0}, {"id": "Vehicle20240003b", "detail": "รถบรรทุก(หัวลาก) ยี่ห้อHINO รุ่นFM1AK1B-SHT", "date": "19.03.24", "usage": "หัวพ่วง-ขนส่งวัตถุดิบภายนอก", "utype": "Transportation", "branch": "สระบุรี", "vtype": "รถบรรทุก 6+ ล้อ", "own": "บริษัท", "brand": "HINO", "cend": "", "plate": "87-9428", "ins": 51030.0, "pabor": 1700.0, "tax": 3600.0, "rmonth": 0.0, "ryear": 0.0}, {"id": "Vehicle20240004b", "detail": "รถบรรทุก(หัวลาก) ยี่ห้อHINO รุ่นFM1AK1M-SHT สีขาว", "date": "26.04.24", "usage": "หัวพ่วง-ขนส่งวัตถุดิบภายนอก", "utype": "Transportation", "branch": "สระบุรี", "vtype": "รถบรรทุก 6+ ล้อ", "own": "บริษัท", "brand": "HINO", "cend": "", "plate": "88-0292", "ins": 52200.0, "pabor": 1310.0, "tax": 3600.0, "rmonth": 0.0, "ryear": 0.0}, {"id": "Vehicle20240010", "detail": "รถบรรทุกของเหลว(น้ำ) ยี่ห้อISUZU รุ่นFVM34QNXXQ", "date": "16.07.24", "usage": "ขนน้ำใช้ / ใช้ร่วมกัน", "utype": "Other", "branch": "นครราชสีมา", "vtype": "รถบรรทุก 6+ ล้อ", "own": "บริษัท", "brand": "ISUZU", "cend": "", "plate": "87-9871", "ins": 19641.0, "pabor": 1700.0, "tax": 3600.0, "rmonth": 0.0, "ryear": 0.0}, {"id": "Vehicle20240011b", "detail": "รถบรรทุกหกล้อ ยี่ห้อISUZU รุ่นNMR85EXXXU สีขาวดำ", "date": "01.07.24", "usage": "อาคารผลิตและอาคารกองลวด", "utype": "Operation", "branch": "นครราชสีมา", "vtype": "รถบรรทุก 6+ ล้อ", "own": "บริษัท", "brand": "ISUZU", "cend": "", "plate": "84-1233", "ins": 35106.45, "pabor": 1310.0, "tax": 2400.0, "rmonth": 0.0, "ryear": 0.0}, {"id": "Vehicle20240012b", "detail": "รถบรรทุกหกล้อ ยี่ห้อHINO รุ่นFC9JL1A-BBAHF สีขาว", "date": "01.07.24", "usage": "อาคารผลิต", "utype": "Operation", "branch": "นครราชสีมา", "vtype": "รถบรรทุก 6+ ล้อ", "own": "บริษัท", "brand": "HINO", "cend": "", "plate": "84-1224", "ins": 31924.65, "pabor": 1310.0, "tax": 3000.0, "rmonth": 0.0, "ryear": 0.0}, {"id": "Vehicle20240036", "detail": "รถโฟล์คลิฟท์นั่งขับ ยี่ห้อKINTETSU รุ่นCPCD30T3 ขนาด 3 ตัน สีส้มดำ", "date": "01.07.24", "usage": "ใช้ในอาคารผลิต", "utype": "Operation", "branch": "นครราชสีมา", "vtype": "รถโฟล์คลิฟท์", "own": "บริษัท", "brand": "KINTETSU", "cend": "", "plate": "ไม่จดทะเบียน", "ins": 0.0, "pabor": 0.0, "tax": 0.0, "rmonth": 0.0, "ryear": 0.0}, {"id": "Vehicle20240037", "detail": "รถโฟล์คลิฟท์ไฟฟ้าแบบยืนขับ ยี่ห้อTOYOTA รุ่น7FBR15 ขนาด 1.5 ตัน สีเขียวดำ", "date": "01.07.24", "usage": "สโตร์แผนกคลังสินค้า", "utype": "Operation", "branch": "นครราชสีมา", "vtype": "รถโฟล์คลิฟท์", "own": "บริษัท", "brand": "TOYOTA", "cend": "", "plate": "ไม่จดทะเบียน", "ins": 0.0, "pabor": 0.0, "tax": 0.0, "rmonth": 0.0, "ryear": 0.0}, {"id": "Vehicle20240046", "detail": "รถโฟล์คลิฟท์นั่งขับ ยี่ห้อHELI รุ่นCPCD30-Q22K2 ขนาด 3 ตัน สีส้มแดง", "date": "01.07.24", "usage": "ใช้ในอาคารผลิต (No.01)", "utype": "Operation", "branch": "นครราชสีมา", "vtype": "รถโฟล์คลิฟท์", "own": "บริษัท", "brand": "HELI", "cend": "", "plate": "ไม่จดทะเบียน", "ins": 0.0, "pabor": 0.0, "tax": 0.0, "rmonth": 0.0, "ryear": 0.0}, {"id": "Vehicle20240047", "detail": "รถโฟล์คลิฟท์นั่งขับ ยี่ห้อHELI รุ่นCPCD30-Q22K2 ขนาด 3 ตัน สีส้มแดง", "date": "01.07.24", "usage": "ใช้ในอาคารผลิต (No.02)", "utype": "Operation", "branch": "นครราชสีมา", "vtype": "รถโฟล์คลิฟท์", "own": "บริษัท", "brand": "HELI", "cend": "", "plate": "ไม่จดทะเบียน", "ins": 0.0, "pabor": 0.0, "tax": 0.0, "rmonth": 0.0, "ryear": 0.0}, {"id": "Vehicle20250002", "detail": "รถอีแต๋น10ล้อ(หัวคลัชซีพื้นเรียบ) สีขาว", "date": "10.10.25", "usage": "ใช้ติดตั้งรถแวคคั่มดูดโคลนตะกอนน้ำมัน", "utype": "Operation", "branch": "สระบุรี", "vtype": "รถอีแต๋น", "own": "บริษัท", "brand": "อื่นๆ", "cend": "", "plate": "ไม่จดทะเบียน", "ins": 0.0, "pabor": 0.0, "tax": 0.0, "rmonth": 0.0, "ryear": 0.0}, {"id": "Vehicle20250003", "detail": "รถบรรทุกสิบล้อ ยี่ห้อHINO รุ่นFM187LA", "date": "21.11.25", "usage": "ขนยางเข้าผลิต", "utype": "Operation", "branch": "กาญจนบุรี", "vtype": "รถบรรทุก 10 ล้อ", "own": "บริษัท", "brand": "HINO", "cend": "", "plate": "84-5216", "ins": 11951.0, "pabor": 1700.0, "tax": 3900.0, "rmonth": 0.0, "ryear": 0.0}, {"id": "Vehicle20260001b", "detail": "รถบรรทุกกึ่งพ่วง(มีข้างเสริม) สีขาว", "date": "27.01.26", "usage": "หางพ่วง-ขนส่งวัตถุดิบภายนอก", "utype": "Transportation", "branch": "สระบุรี", "vtype": "รถบรรทุก 6+ ล้อ", "own": "บริษัท", "brand": "อื่นๆ", "cend": "", "plate": "84-5347", "ins": 13125.0, "pabor": 558.9, "tax": 4350.0, "rmonth": 0.0, "ryear": 0.0}, {"id": "Vehicle20260002b", "detail": "รถบรรทุกกึ่งพ่วง(มีข้างเสริม) สีเทา", "date": "27.01.26", "usage": "หางพ่วง-ขนส่งวัตถุดิบภายนอก", "utype": "Transportation", "branch": "สระบุรี", "vtype": "รถบรรทุก 6+ ล้อ", "own": "บริษัท", "brand": "อื่นๆ", "cend": "", "plate": "84-5348", "ins": 13125.0, "pabor": 558.9, "tax": 4350.0, "rmonth": 0.0, "ryear": 0.0}, {"id": "Vehicle20260003b", "detail": "รถกระบะ(เสริมกระบะข้าง) ยี่ห้อISUZU รุ่นD-MAX ปี2020 สีขาว", "date": "04.02.26", "usage": "Project ซื้อยาง", "utype": "Transportation", "branch": "สระบุรี", "vtype": "รถกระบะคอก", "own": "บริษัท", "brand": "ISUZU", "cend": "", "plate": "3ฒฆ2947", "ins": 22329.0, "pabor": 900.0, "tax": 1350.0, "rmonth": 0.0, "ryear": 0.0}, {"id": "Vehicle20260004b", "detail": "รถกระบะ(เสริมกระบะข้าง) ยี่ห้อISUZU รุ่นD-MAX ปี2020 สีขาว", "date": "04.02.26", "usage": "Project ซื้อยาง", "utype": "Transportation", "branch": "สระบุรี", "vtype": "รถกระบะคอก", "own": "บริษัท", "brand": "ISUZU", "cend": "", "plate": "3ฒฆ2965", "ins": 22329.0, "pabor": 900.0, "tax": 1350.0, "rmonth": 0.0, "ryear": 0.0}, {"id": "Vehicle20260005b", "detail": "รถกระบะ(เสริมกระบะข้าง) ยี่ห้อISUZU รุ่นD-MAX ปี2020 สีขาว", "date": "04.02.26", "usage": "Project ซื้อยาง", "utype": "Transportation", "branch": "สระบุรี", "vtype": "รถกระบะคอก", "own": "บริษัท", "brand": "ISUZU", "cend": "", "plate": "3ฒฆ2966", "ins": 22329.0, "pabor": 900.0, "tax": 1350.0, "rmonth": 0.0, "ryear": 0.0}, {"id": "Vehicle20260006b", "detail": "รถกระบะ(เสริมกระบะข้าง) ยี่ห้อTOYOTA รุ่นHILUX REVO ปี2023 สีขาว", "date": "04.02.26", "usage": "Project ซื้อยาง", "utype": "Transportation", "branch": "สระบุรี", "vtype": "รถกระบะคอก", "own": "บริษัท", "brand": "TOYOTA", "cend": "", "plate": "3ฒห4110", "ins": 24366.0, "pabor": 900.0, "tax": 1350.0, "rmonth": 0.0, "ryear": 0.0}, {"id": "Vehicle20260007b", "detail": "รถกระบะ(เสริมกระบะข้าง) ยี่ห้อTOYOTA รุ่นHILUX REVO ปี2023 สีขาว", "date": "04.02.26", "usage": "Project ซื้อยาง", "utype": "Transportation", "branch": "สระบุรี", "vtype": "รถกระบะคอก", "own": "บริษัท", "brand": "TOYOTA", "cend": "", "plate": "3ฒห4113", "ins": 24366.0, "pabor": 900.0, "tax": 1350.0, "rmonth": 0.0, "ryear": 0.0}];
+
+/* ============ HELPERS ============ */
+const FIRE=['#1C2E6E','#8BC53F','#3E8A1E','#4A5DA8','#A9D66B','#5FA92C','#2A3F8F','#C6E39A','#7788BB','#98A0B2','#25406B','#B7D98A'];
+const fmt=n=>Math.round(n).toLocaleString('en-US');
+const baht=n=>'฿'+fmt(n);
+function num(v){if(v==null)return 0;if(typeof v==='number')return v;let s=(''+v).replace(/[^0-9.\-]/g,'');let f=parseFloat(s);return isNaN(f)?0:f;}
+function brandOf(d){if(!d)return 'อื่นๆ';let m=d.match(/ยี่ห้อ([A-Za-z0-9\-\. ]+?)(?:\s*รุ่น|\s*ขนาด|\s*สี|\s*ปี|$)/);if(m)return m[1].trim().toUpperCase().replace('KOMUTSU','KOMATSU');let m2=d.match(/^([A-Za-z][A-Za-z\-]+)/);return m2?m2[1].toUpperCase():'อื่นๆ';}
+
+/* ============ LIVE FETCH ============ */
+async function fetchLive(){
+  const res=await fetch(GVIZ,{cache:'no-store'});
+  const txt=await res.text();
+  const json=JSON.parse(txt.substring(txt.indexOf('{'),txt.lastIndexOf('}')+1));
+  const rows=json.table.rows||[];
+  const out=[];
+  for(const r of rows){
+    const c=r.c||[];
+    const g=i=>c[i]?(c[i].v):null;
+    const gf=i=>c[i]?(c[i].f!=null?c[i].f:c[i].v):null;
+    const detail=(g(1)||'').toString().trim();
+    const vtype=(g(7)||'').toString().trim();
+    const assetNo=(g(0)||'').toString().trim();
+    if(!detail||!vtype)continue;                                   // skip empty
+    if(/รายละเอียดยานพาหนะ|ประเภทยานพาหนะ|Asset No/.test(detail+assetNo+vtype))continue; // skip header
+    out.push({
+      id:assetNo||('N/A-'+(g(10)||'')),detail,date:(gf(2)||'').toString(),
+      usage:(g(3)||'').toString(),utype:(g(4)||'').toString().trim(),
+      branch:(g(6)||'').toString().trim(),vtype,own:(g(8)||'').toString().trim(),
+      brand:brandOf(detail),cend:(gf(9)||'').toString(),plate:(g(10)||'').toString().trim(),
+      ins:num(g(11)),pabor:num(g(14)),tax:num(g(16)),rmonth:num(g(18)),ryear:num(g(19))
+    });
+  }
+  if(out.length<5)throw new Error('too few rows');
+  return out;
+}
+
+/* ============ STATE ============ */
+let DATA=window.PYRO_SNAPSHOT.slice();
+const F={branch:'',vtype:'',own:'',use:'',q:''};
+let sortKey='id',sortDir=1;
+const charts={};
+
+/* ============ FILTER ============ */
+function apply(){
+  return DATA.filter(v=>{
+    if(F.branch&&v.branch!==F.branch)return false;
+    if(F.vtype&&v.vtype!==F.vtype)return false;
+    if(F.own&&v.own!==F.own)return false;
+    if(F.use&&v.utype!==F.use)return false;
+    if(F.q){const s=(v.id+' '+v.detail+' '+v.plate+' '+v.brand+' '+v.usage).toLowerCase();if(!s.includes(F.q.toLowerCase()))return false;}
+    return true;
+  });
+}
+function groupCount(arr,key){const m={};arr.forEach(x=>{const k=x[key]||'—';m[k]=(m[k]||0)+1});return Object.entries(m).sort((a,b)=>b[1]-a[1]);}
+function groupSum(arr,key,val){const m={};arr.forEach(x=>{const k=x[key]||'—';m[k]=(m[k]||0)+(x[val]||0)});return Object.entries(m).filter(e=>e[1]>0).sort((a,b)=>b[1]-a[1]);}
+
+/* ============ KPI ============ */
+const KPI_ICONS={
+  truck:'<path d="M3 7h11v8H3zM14 10h4l3 3v2h-7z" stroke="#8BC53F" stroke-width="1.8" fill="none" stroke-linejoin="round"/><circle cx="7" cy="17" r="1.6" stroke="#1C2E6E" stroke-width="1.8"/><circle cx="17" cy="17" r="1.6" stroke="#1C2E6E" stroke-width="1.8"/>',
+  pin:'<path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11Z" stroke="#8BC53F" stroke-width="1.8" fill="none"/><circle cx="12" cy="10" r="2.4" stroke="#1C2E6E" stroke-width="1.8"/>',
+  cash:'<rect x="3" y="6" width="18" height="12" rx="2" stroke="#8BC53F" stroke-width="1.8" fill="none"/><circle cx="12" cy="12" r="2.6" stroke="#1C2E6E" stroke-width="1.8"/>',
+  cal:'<rect x="4" y="5" width="16" height="16" rx="2" stroke="#8BC53F" stroke-width="1.8" fill="none"/><path d="M4 9h16M8 3v4M16 3v4" stroke="#1C2E6E" stroke-width="1.8" stroke-linecap="round"/>',
+  shield:'<path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3Z" stroke="#8BC53F" stroke-width="1.8" fill="none"/>',
+  tag:'<path d="M4 4h7l9 9-7 7-9-9V4Z" stroke="#8BC53F" stroke-width="1.8" fill="none" stroke-linejoin="round"/><circle cx="8" cy="8" r="1.4" fill="#1C2E6E"/>'
+};
+function buildKPIs(d){
+  const rented=d.filter(v=>v.ryear>0);
+  const branches=new Set(d.map(v=>v.branch).filter(Boolean)).size;
+  const types=new Set(d.map(v=>v.vtype).filter(Boolean)).size;
+  const rentY=d.reduce((s,v)=>s+v.ryear,0);
+  const insY=d.reduce((s,v)=>s+v.ins,0);
+  const owned=d.filter(v=>v.own==='บริษัท').length;
+  return [
+    {ic:'truck',val:d.length,lbl:'ยานพาหนะทั้งหมด',sub:types+' ประเภทรถ'},
+    {ic:'pin',val:branches,lbl:'สาขาที่มีทรัพย์สิน',sub:'ครอบคลุมทั่วประเทศ'},
+    {ic:'cash',val:rentY,money:1,lbl:'ค่าเช่ารวมต่อปี',sub:rented.length+' คันเป็นรถเช่า'},
+    {ic:'cal',val:rentY/12,money:1,lbl:'ค่าเช่ารวมต่อเดือน',sub:'ประมาณการรายเดือน'},
+    {ic:'shield',val:insY,money:1,lbl:'เบี้ยประกันภัยรวม/ปี',sub:d.filter(v=>v.ins>0).length+' คันมีประกัน'},
+    {ic:'tag',val:owned,lbl:'ทรัพย์สินของบริษัท',sub:Math.round(owned/d.length*100)+'% ของฟลีต'}
+  ];
+}
+function renderKPIs(d,animate){
+  const box=document.getElementById('kpis');box.innerHTML='';
+  buildKPIs(d).forEach((k,i)=>{
+    const el=document.createElement('div');el.className='kpi';el.style.animationDelay=(i*70)+'ms';
+    el.innerHTML=`<div class="ic"><svg width="22" height="22" viewBox="0 0 24 24">${KPI_ICONS[k.ic]}</svg></div>
+      <div class="val" data-t="${k.val}" data-m="${k.money?1:0}">0</div>
+      <div class="lbl">${k.lbl}</div><div class="sub">${k.sub}</div>`;
+    box.appendChild(el);
+    requestAnimationFrame(()=>el.classList.add('in'));
+  });
+  document.querySelectorAll('.kpi .val').forEach(v=>countUp(v,+v.dataset.t,v.dataset.m==='1',animate));
+}
+function countUp(el,target,money,animate){
+  const dur=animate?1100:350,st=performance.now();
+  const pre=money?'฿':'';
+  function step(now){
+    let p=Math.min(1,(now-st)/dur);p=1-Math.pow(1-p,3);
+    el.textContent=pre+fmt(target*p);
+    if(p<1)requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+
+/* ============ CHARTS ============ */
+Chart.defaults.font.family='Sarabun';
+Chart.defaults.color='#697187';
+const donutOpts=(total)=>({
+  cutout:'62%',plugins:{legend:{position:'bottom',labels:{padding:14,usePointStyle:true,pointStyleWidth:9,font:{size:12}}},
+  tooltip:{callbacks:{label:c=>` ${c.label}: ${c.parsed} คัน (${Math.round(c.parsed/total*100)}%)`}}},
+  animation:{animateRotate:true,duration:900}});
+function mkDonut(id,pairs){
+  const total=pairs.reduce((s,p)=>s+p[1],0)||1;
+  if(charts[id])charts[id].destroy();
+  charts[id]=new Chart(document.getElementById(id),{type:'doughnut',
+    data:{labels:pairs.map(p=>p[0]),datasets:[{data:pairs.map(p=>p[1]),backgroundColor:FIRE,borderColor:'#ffffff',borderWidth:2,hoverOffset:8}]},
+    options:donutOpts(total)});
+}
+function mkBar(id,pairs,horizontal,money){
+  if(charts[id])charts[id].destroy();
+  const ctx=document.getElementById(id).getContext('2d');
+  const grad=ctx.createLinearGradient(0,0,horizontal?400:0,horizontal?0:340);
+  grad.addColorStop(0,'#5FA92C');grad.addColorStop(1,'#9ED150');
+  charts[id]=new Chart(ctx,{type:'bar',
+    data:{labels:pairs.map(p=>p[0]),datasets:[{data:pairs.map(p=>p[1]),backgroundColor:grad,borderRadius:7,barThickness:'flex',maxBarThickness:34}]},
+    options:{indexAxis:horizontal?'y':'x',plugins:{legend:{display:false},
+      tooltip:{callbacks:{label:c=>' '+(money?baht(c.parsed[horizontal?'x':'y']):c.parsed[horizontal?'x':'y']+' คัน')}}},
+      scales:{x:{grid:{color:'rgba(23,35,80,.07)'},ticks:{callback:v=>money&&!horizontal?fmt(v):(horizontal?fmt(v):v)}},
+              y:{grid:{color:'rgba(23,35,80,.07)'},ticks:{callback:function(v){const l=this.getLabelForValue(v);return money&&horizontal?l:l;}}}},
+      animation:{duration:850,easing:'easeOutQuart'}}});
+}
+
+/* ============ TABLE ============ */
+function ownClass(o){return o==='บริษัท'?'own':o==='เช่าซื้อ'?'lease':'rent';}
+function renderTable(d){
+  const s=d.slice().sort((a,b)=>{
+    let x=a[sortKey],y=b[sortKey];
+    if(typeof x==='number')return (x-y)*sortDir;
+    return (''+x).localeCompare(''+y,'th')*sortDir;
+  });
+  const tb=document.getElementById('tbody');
+  tb.innerHTML=s.map(v=>`<tr>
+    <td class="muted">${v.id}</td>
+    <td>${v.detail}</td>
+    <td>${v.branch||'—'}</td>
+    <td>${v.vtype}</td>
+    <td><span class="pill ${ownClass(v.own)}">${v.own||'—'}</span></td>
+    <td>${v.plate||'—'}</td>
+    <td class="num">${v.ryear>0?fmt(v.ryear):'<span class="muted">—</span>'}</td>
+    <td class="num">${v.ins>0?fmt(v.ins):'<span class="muted">—</span>'}</td>
+  </tr>`).join('');
+  document.getElementById('rowCount').textContent=s.length;
+}
+
+/* ============ RENDER ALL ============ */
+function render(animate){
+  const d=apply();
+  renderKPIs(d,animate);
+  mkDonut('cOwn',groupCount(d,'own'));
+  mkDonut('cUse',groupCount(d,'utype'));
+  mkBar('cBranch',groupCount(d,'branch'),false,false);
+  mkBar('cType',groupCount(d,'vtype'),true,false);
+  mkBar('cRent',groupSum(d,'branch','ryear'),true,true);
+  renderTable(d);
+  document.querySelectorAll('.card').forEach((c,i)=>{c.style.animationDelay=(i*60)+'ms';requestAnimationFrame(()=>c.classList.add('in'));});
+}
+
+/* ============ FILTER UI ============ */
+function fillSelect(id,key,label){
+  const vals=[...new Set(DATA.map(v=>v[key]).filter(Boolean))].sort((a,b)=>(''+a).localeCompare(''+b,'th'));
+  document.getElementById(id).innerHTML=`<option value="">ทั้งหมด (${label})</option>`+vals.map(v=>`<option>${v}</option>`).join('');
+}
+function initFilters(){
+  fillSelect('fBranch','branch','สาขา');fillSelect('fType','vtype','ประเภท');
+  fillSelect('fOwn','own','เจ้าของ');fillSelect('fUse','utype','การใช้งาน');
+}
+document.getElementById('fBranch').onchange=e=>{F.branch=e.target.value;render(false);};
+document.getElementById('fType').onchange=e=>{F.vtype=e.target.value;render(false);};
+document.getElementById('fOwn').onchange=e=>{F.own=e.target.value;render(false);};
+document.getElementById('fUse').onchange=e=>{F.use=e.target.value;render(false);};
+let qt;document.getElementById('fSearch').oninput=e=>{clearTimeout(qt);qt=setTimeout(()=>{F.q=e.target.value;render(false);},200);};
+document.getElementById('reset').onclick=()=>{
+  F.branch=F.vtype=F.own=F.use=F.q='';
+  ['fBranch','fType','fOwn','fUse'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('fSearch').value='';render(true);
+};
+document.querySelectorAll('thead th').forEach(th=>th.onclick=()=>{
+  const k=th.dataset.k;sortDir=(sortKey===k)?-sortDir:1;sortKey=k;renderTable(apply());
+});
+
+/* ============ STATUS ============ */
+function setStatus(mode,msg){
+  const dot=document.getElementById('dot');dot.className='dot'+(mode==='live'?' live':mode==='off'?' off':'');
+  document.getElementById('statusTxt').textContent=msg;
+}
+function stamp(src){
+  const now=new Date().toLocaleString('th-TH',{dateStyle:'medium',timeStyle:'short'});
+  document.getElementById('foot').textContent=`แหล่งข้อมูล: ${src} · อัปเดตล่าสุด ${now} · รวม ${DATA.length} รายการ`;
+}
+
+/* ============ BOOT ============ */
+async function load(initial){
+  const btn=document.getElementById('refresh');btn.classList.add('spin');
+  setStatus('','กำลังเชื่อมต่อ Google Sheet…');
+  try{
+    const live=await fetchLive();
+    DATA=live;initFilters();render(true);
+    setStatus('live','เชื่อมต่อ Sheet สด');stamp('Google Sheet (สด)');
+  }catch(err){
+    if(initial){DATA=window.PYRO_SNAPSHOT.slice();initFilters();render(true);}
+    setStatus('off','โหมดข้อมูลสำรอง (เปิดการแชร์ Sheet เพื่อเชื่อมสด)');stamp('ข้อมูลสำรองในไฟล์');
+  }finally{btn.classList.remove('spin');}
+}
+document.getElementById('refresh').onclick=()=>load(false);
+
+/* paint snapshot instantly, then try live */
+initFilters();render(true);setStatus('','กำลังเชื่อมต่อ Google Sheet…');
+load(true);
+
+
+</script>
+</body>
+</html>
